@@ -1,0 +1,640 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel</title>
+<style>
+:root{
+ --bg:#080d19;--panel:#111a2b;--card:#172238;
+ --text:#f4f7ff;--muted:#94a3b8;--accent:#8b5cf6;
+ --border:#293750;--input:#0d1728;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+body.theme-morning{
+ --bg:#eef4ff;--panel:#fff;--card:#f3f7ff;
+ --text:#17233b;--muted:#64748b;--accent:#f59e0b;
+ --border:#dce5f2;--input:#f8fafc;
+}
+body.theme-pixel{
+ --bg:#101010;--panel:#1b1b1b;--card:#262626;
+ --text:#eaffd0;--muted:#a3b18a;--accent:#a3e635;
+ --border:#48513a;--input:#141414;
+ font-family:monospace;
+}
+body.theme-neon{--accent:#a855f7}
+.app{display:flex;min-height:100vh}
+.sidebar{
+ width:245px;background:var(--panel);padding:25px 17px;
+ border-right:1px solid var(--border);position:fixed;
+ height:100vh;left:0;top:0;z-index:10
+}
+.logo{font-size:23px;font-weight:bold;margin-bottom:35px}
+.logo span{color:var(--accent)}
+.nav{display:flex;flex-direction:column;gap:10px}
+.nav button{
+ width:100%;text-align:left;padding:14px;border:0;
+ border-radius:10px;background:transparent;color:var(--muted);
+ font-size:15px;cursor:pointer
+}
+.nav button.active,.nav button:hover{
+ background:var(--accent);color:white
+}
+.sidebar-bottom{position:absolute;bottom:25px;left:17px;right:17px}
+.main{margin-left:245px;width:calc(100% - 245px);padding:28px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:30px}
+.topbar h1{font-size:27px}
+select,input{
+ background:var(--input);color:var(--text);
+ border:1px solid var(--border);padding:12px;
+ border-radius:9px;width:100%;outline:none
+}
+button{font-family:inherit}
+.theme-select{width:150px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:17px;margin-bottom:28px}
+.stat,.course,.section,.product,.group-card{
+ background:var(--card);border:1px solid var(--border);
+ border-radius:14px;padding:20px
+}
+.stat p{color:var(--muted);font-size:13px;margin-bottom:12px}
+.stat h2{font-size:27px}
+.courses{display:grid;grid-template-columns:repeat(3,1fr);gap:17px;margin-top:15px}
+.course h3{margin-bottom:15px}
+.course .price{font-size:22px;color:var(--accent);font-weight:bold}
+.course small{color:var(--muted)}
+.section{margin-bottom:20px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.section-head h2{font-size:20px}
+.primary,.edit,.delete,.secondary{
+ border:0;border-radius:8px;padding:11px 15px;
+ cursor:pointer;font-weight:bold
+}
+.primary{background:var(--accent);color:white}
+.edit{background:#2563eb;color:white}
+.delete{background:#dc2626;color:white}
+.secondary{background:var(--border);color:var(--text)}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:14px 12px;text-align:left;border-bottom:1px solid var(--border);font-size:13px}
+th{color:var(--muted)}
+.table-wrap{overflow-x:auto}
+.actions{display:flex;gap:7px}
+.actions button{padding:8px 10px;font-size:12px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field label{font-size:13px;color:var(--muted)}
+.full{grid-column:1/-1}
+.modal{
+ display:none;position:fixed;inset:0;background:#0009;
+ z-index:50;align-items:center;justify-content:center;padding:15px
+}
+.modal.show{display:flex}
+.modal-box{
+ width:100%;max-width:520px;max-height:90vh;overflow:auto;
+ background:var(--panel);border:1px solid var(--border);
+ border-radius:16px;padding:24px
+}
+.modal-head{display:flex;justify-content:space-between;margin-bottom:22px}
+.close{background:none;color:var(--text);border:0;font-size:25px;cursor:pointer}
+.modal form{display:flex;flex-direction:column;gap:14px}
+.form-buttons{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+.products,.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:15px}
+.product img{width:100%;height:145px;object-fit:cover;border-radius:10px;margin-bottom:12px;background:var(--input)}
+.product h3,.group-card h3{margin-bottom:9px}
+.coin{color:var(--accent);font-weight:bold;margin:10px 0}
+.group-card p{color:var(--muted);font-size:13px;margin:8px 0}
+.empty{text-align:center;color:var(--muted);padding:30px}
+.notice{color:var(--muted);font-size:12px;margin-top:12px}
+#toast{
+ position:fixed;bottom:25px;right:25px;background:#16a34a;
+ color:white;padding:14px 20px;border-radius:10px;
+ display:none;z-index:100
+}
+@media(max-width:900px){
+ .sidebar{width:190px}.main{margin-left:190px;width:calc(100% - 190px)}
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .courses{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+ .app{display:block}.sidebar{
+ position:static;width:100%;height:auto;padding:15px
+ }
+ .logo{margin-bottom:15px}
+ .nav{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+ .nav button{text-align:center;padding:10px 3px;font-size:11px}
+ .sidebar-bottom{position:static;margin-top:12px}
+ .main{margin:0;width:100%;padding:17px}
+ .topbar h1{font-size:21px}
+ .stats{gap:9px}.stat{padding:13px}.stat h2{font-size:21px}
+ .form-grid{grid-template-columns:1fr}
+ .full{grid-column:auto}
+}
+</style>
+</head>
+<body class="theme-neon">
+
+<div class="app">
+<aside class="sidebar">
+ <div class="logo">ADMIN<span> PANEL</span></div>
+ <nav class="nav">
+  <button class="active" data-page="dashboard">📊 Dashboard</button>
+  <button data-page="students">👨‍🎓 Students</button>
+  <button data-page="shop">🛍️ Shop</button>
+  <button data-page="groups">👥 Groups</button>
+ </nav>
+ <div class="sidebar-bottom">
+  <p style="color:var(--muted);font-size:12px">ADMIN CONTROL PANEL</p>
+ </div>
+</aside>
+
+<main class="main">
+ <header class="topbar">
+  <h1 id="pageTitle">Dashboard</h1>
+  <select class="theme-select" id="themeSelect">
+   <option value="neon">🌌 Neon</option>
+   <option value="morning">🌅 Tong</option>
+   <option value="pixel">👾 Pixel</option>
+  </select>
+ </header>
+
+ <section id="dashboard" class="page">
+  <div class="stats">
+   <div class="stat"><p>Jami o'quvchilar</p><h2 id="totalStudents">0</h2></div>
+   <div class="stat"><p>Jami guruhlar</p><h2 id="totalGroups">0</h2></div>
+   <div class="stat"><p>Mahsulotlar</p><h2 id="totalProducts">0</h2></div>
+   <div class="stat"><p>Jami coin</p><h2 id="totalCoins">0</h2></div>
+  </div>
+
+  <div class="section">
+   <div class="section-head"><h2>📚 Kurslar va narxlar</h2></div>
+   <div class="courses">
+    <div class="course">
+     <h3>🇬🇧 Ingliz tili</h3>
+     <p class="price">400 000 so'm</p>
+     <small>Oylik to'lov</small>
+    </div>
+    <div class="course">
+     <h3>📐 Matematika</h3>
+     <p class="price">400 000 so'm</p>
+     <small>Oylik to'lov</small>
+    </div>
+    <div class="course">
+     <h3>💻 IT</h3>
+     <p class="price">1 200 000 so'm</p>
+     <small>Oylik to'lov</small>
+    </div>
+   </div>
+  </div>
+
+  <div class="section">
+   <div class="section-head"><h2>📈 Oxirgi qo'shilgan o'quvchilar</h2></div>
+   <div class="table-wrap">
+    <table>
+     <thead><tr><th>Ism familiya</th><th>Guruh</th><th>Telefon</th><th>Coin</th></tr></thead>
+     <tbody id="recentStudents"></tbody>
+    </table>
+   </div>
+  </div>
+ </section>
+
+ <section id="students" class="page" hidden>
+  <div class="section">
+   <div class="section-head">
+    <h2>👨‍🎓 O'quvchilar</h2>
+    <button class="primary" id="addStudent">+ O'quvchi qo'shish</button>
+   </div>
+   <div class="table-wrap">
+    <table>
+     <thead><tr>
+      <th>Ism</th><th>Familiya</th><th>Guruh</th>
+      <th>Telefon</th><th>Coin</th><th>Login</th><th>Parol</th><th>Amallar</th>
+     </tr></thead>
+     <tbody id="studentsTable"></tbody>
+    </table>
+   </div>
+  </div>
+ </section>
+
+ <section id="shop" class="page" hidden>
+  <div class="section">
+   <div class="section-head">
+    <h2>🛍️ Shop mahsulotlari</h2>
+    <button class="primary" id="addProduct">+ Mahsulot qo'shish</button>
+   </div>
+   <div class="products" id="productsList"></div>
+  </div>
+ </section>
+
+ <section id="groups" class="page" hidden>
+  <div class="section">
+   <div class="section-head">
+    <h2>👥 Guruhlar</h2>
+    <button class="primary" id="addGroup">+ Guruh qo'shish</button>
+   </div>
+   <div class="groups" id="groupsList"></div>
+  </div>
+ </section>
+</main>
+</div>
+
+<!-- STUDENT MODAL -->
+<div class="modal" id="studentModal">
+ <div class="modal-box">
+  <div class="modal-head">
+   <h2 id="studentModalTitle">O'quvchi qo'shish</h2>
+   <button class="close" data-close="studentModal">×</button>
+  </div>
+  <form id="studentForm">
+   <input type="hidden" id="studentId">
+   <div class="form-grid">
+    <div class="field"><label>Ismi</label><input id="firstName" required placeholder="Ism"></div>
+    <div class="field"><label>Familiyasi</label><input id="lastName" required placeholder="Familiya"></div>
+    <div class="field"><label>Guruh</label><select id="studentGroup"></select></div>
+    <div class="field"><label>Telefon raqami</label><input id="phone" required placeholder="+998..."></div>
+    <div class="field"><label>Coin</label><input id="studentCoins" type="number" min="0" value="0" required></div>
+    <div class="field"><label>Login</label><input id="login" required></div>
+    <div class="field full"><label>Parol</label><input id="password" required></div>
+   </div>
+   <div class="form-buttons">
+    <button type="button" class="secondary" data-close="studentModal">Bekor qilish</button>
+    <button class="primary" type="submit">Saqlash</button>
+   </div>
+  </form>
+ </div>
+</div>
+
+<!-- PRODUCT MODAL -->
+<div class="modal" id="productModal">
+ <div class="modal-box">
+  <div class="modal-head">
+   <h2 id="productModalTitle">Mahsulot qo'shish</h2>
+   <button class="close" data-close="productModal">×</button>
+  </div>
+  <form id="productForm">
+   <input type="hidden" id="productId">
+   <div class="field"><label>Mahsulot nomi</label><input id="productName" required></div>
+   <div class="field"><label>Coin narxi</label><input id="productCoins" type="number" min="0" required></div>
+   <div class="field"><label>Mahsulot rasmi</label><input id="productImage" type="file" accept="image/*"></div>
+   <p class="notice">Rasm tanlash ixtiyoriy. Eski rasm tahrirlashda saqlanadi.</p>
+   <div class="form-buttons">
+    <button type="button" class="secondary" data-close="productModal">Bekor qilish</button>
+    <button class="primary">Saqlash</button>
+   </div>
+  </form>
+ </div>
+</div>
+
+<!-- GROUP MODAL -->
+<div class="modal" id="groupModal">
+ <div class="modal-box">
+  <div class="modal-head">
+   <h2 id="groupModalTitle">Guruh qo'shish</h2>
+   <button class="close" data-close="groupModal">×</button>
+  </div>
+  <form id="groupForm">
+   <input type="hidden" id="groupId">
+   <div class="field"><label>Guruh nomi</label><input id="groupName" required placeholder="Masalan: IT-01"></div>
+   <div class="field">
+    <label>Kurs</label>
+    <select id="groupCourse" required>
+     <option value="Ingliz tili">Ingliz tili</option>
+     <option value="Matematika">Matematika</option>
+     <option value="IT">IT</option>
+    </select>
+   </div>
+   <div class="field"><label>Dars boshlanish vaqti</label><input id="groupStart" type="time" required></div>
+   <div class="field"><label>Dars tugash vaqti</label><input id="groupEnd" type="time" required></div>
+   <div class="field"><label>Dars kunlari</label><input id="groupDays" required placeholder="Dush / Chor / Jum"></div>
+   <div class="form-buttons">
+    <button type="button" class="secondary" data-close="groupModal">Bekor qilish</button>
+    <button class="primary">Saqlash</button>
+   </div>
+  </form>
+ </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function load(key){
+ try{return JSON.parse(localStorage.getItem(key)) || []}
+ catch{return []}
+}
+function save(key,data){
+ localStorage.setItem(key,JSON.stringify(data));
+}
+let students=load('admin_students');
+let groups=load('admin_groups');
+let products=load('admin_products');
+let currentImage='';
+
+function uid(){
+ return Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+}
+function escapeHTML(value){
+ return String(value ?? '').replace(/[&<>"']/g,c=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;',
+  '"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+function toast(message){
+ $('toast').textContent=message;
+ $('toast').style.display='block';
+ setTimeout(()=>$('toast').style.display='none',2500);
+}
+function openModal(id){$(id).classList.add('show')}
+function closeModal(id){$(id).classList.remove('show')}
+
+document.querySelectorAll('[data-close]').forEach(btn=>{
+ btn.addEventListener('click',()=>closeModal(btn.dataset.close));
+});
+document.querySelectorAll('.modal').forEach(modal=>{
+ modal.addEventListener('click',e=>{
+  if(e.target===modal)modal.classList.remove('show');
+ });
+});
+
+// NAVIGATION
+document.querySelectorAll('.nav button').forEach(btn=>{
+ btn.addEventListener('click',()=>{
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.hidden=true);
+  $(btn.dataset.page).hidden=false;
+  $('pageTitle').textContent=btn.textContent.trim().replace(/^[^\s]+\s/,'');
+ });
+});
+
+// THEMES
+$('themeSelect').addEventListener('change',e=>{
+ const theme=e.target.value;
+ document.body.className='theme-'+theme;
+ localStorage.setItem('admin_theme',theme);
+});
+const savedTheme=localStorage.getItem('admin_theme')||'neon';
+document.body.className='theme-'+savedTheme;
+$('themeSelect').value=savedTheme;
+
+// STUDENTS
+function updateGroupOptions(selected=''){
+ $('studentGroup').innerHTML='<option value="">Guruh tanlang</option>'+
+ groups.map(g=>`<option value="${escapeHTML(g.name)}" ${g.name===selected?'selected':''}>${escapeHTML(g.name)}</option>`).join('');
+}
+
+function renderStudents(){
+ $('studentsTable').innerHTML=students.length?students.map(s=>`
+ <tr>
+ <td>${escapeHTML(s.first)}</td>
+ <td>${escapeHTML(s.last)}</td>
+ <td>${escapeHTML(s.group||'-')}</td>
+ <td>${escapeHTML(s.phone)}</td>
+ <td>${Number(s.coins)||0} 🪙</td>
+ <td>${escapeHTML(s.login)}</td>
+ <td>${escapeHTML(s.password)}</td>
+ <td><div class="actions">
+ <button class="edit" onclick="editStudent('${s.id}')">Edit</button>
+ <button class="delete" onclick="deleteStudent('${s.id}')">Delete</button>
+ </div></td>
+ </tr>`).join(''):'<tr><td colspan="8" class="empty">Hozircha o‘quvchilar yo‘q</td></tr>';
+
+ $('recentStudents').innerHTML=students.slice(-5).reverse().map(s=>`
+ <tr><td>${escapeHTML(s.first)} ${escapeHTML(s.last)}</td>
+ <td>${escapeHTML(s.group||'-')}</td>
+ <td>${escapeHTML(s.phone)}</td><td>${Number(s.coins)||0} 🪙</td></tr>
+ `).join('')||'<tr><td colspan="4" class="empty">Ma’lumot yo‘q</td></tr>';
+
+ updateDashboard();
+}
+
+$('addStudent').onclick=()=>{
+ $('studentForm').reset();
+ $('studentId').value='';
+ $('studentCoins').value=0;
+ $('studentModalTitle').textContent="O'quvchi qo'shish";
+ updateGroupOptions();
+ openModal('studentModal');
+};
+
+$('studentForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const id=$('studentId').value;
+ const data={
+  id:id||uid(),
+  first:$('firstName').value.trim(),
+  last:$('lastName').value.trim(),
+  group:$('studentGroup').value,
+  phone:$('phone').value.trim(),
+  coins:Number($('studentCoins').value),
+  login:$('login').value.trim(),
+  password:$('password').value
+ };
+ if(!data.first||!data.last)return;
+ if(students.some(s=>s.login===data.login&&s.id!==id)){
+  toast('Bu login band!');
+  return;
+ }
+ if(id)students=students.map(s=>s.id===id?data:s);
+ else students.push(data);
+ save('admin_students',students);
+ renderStudents();
+ closeModal('studentModal');
+ toast(id?'O‘quvchi yangilandi!':'O‘quvchi qo‘shildi!');
+});
+
+function editStudent(id){
+ const s=students.find(x=>x.id===id);
+ if(!s)return;
+ $('studentId').value=s.id;
+ $('firstName').value=s.first;
+ $('lastName').value=s.last;
+ updateGroupOptions(s.group);
+ $('phone').value=s.phone;
+ $('studentCoins').value=s.coins;
+ $('login').value=s.login;
+ $('password').value=s.password;
+ $('studentModalTitle').textContent='O‘quvchini tahrirlash';
+ openModal('studentModal');
+}
+function deleteStudent(id){
+ if(!confirm('O‘quvchini o‘chirmoqchimisiz?'))return;
+ students=students.filter(s=>s.id!==id);
+ save('admin_students',students);
+ renderStudents();
+ toast('O‘quvchi o‘chirildi!');
+}
+
+// PRODUCTS
+$('addProduct').onclick=()=>{
+ $('productForm').reset();
+ $('productId').value='';
+ currentImage='';
+ $('productModalTitle').textContent="Mahsulot qo'shish";
+ openModal('productModal');
+};
+
+$('productForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const id=$('productId').value;
+ const old=products.find(p=>p.id===id);
+ const file=$('productImage').files[0];
+
+ function finish(image){
+  const item={
+   id:id||uid(),
+   name:$('productName').value.trim(),
+   coins:Number($('productCoins').value),
+   image:image
+  };
+  if(id)products=products.map(p=>p.id===id?item:p);
+  else products.push(item);
+  save('admin_products',products);
+  renderProducts();
+  closeModal('productModal');
+  toast(id?'Mahsulot yangilandi!':'Mahsulot qo‘shildi!');
+ }
+
+ if(file){
+  if(file.size>2*1024*1024){
+   toast('Rasm hajmi 2 MB dan kichik bo‘lsin!');
+   return;
+  }
+  const reader=new FileReader();
+  reader.onload=()=>finish(reader.result);
+  reader.onerror=()=>toast('Rasmni o‘qishda xatolik!');
+  reader.readAsDataURL(file);
+ }else{
+  finish(old?.image||'');
+ }
+});
+
+function renderProducts(){
+ $('productsList').innerHTML=products.length?products.map(p=>`
+ <div class="product">
+ <img src="${p.image||'https://placehold.co/400x250?text=Product'}" alt="Mahsulot">
+ <h3>${escapeHTML(p.name)}</h3>
+ <div class="coin">${Number(p.coins)} 🪙 coin</div>
+ <div class="actions">
+ <button class="edit" onclick="editProduct('${p.id}')">Edit</button>
+ <button class="delete" onclick="deleteProduct('${p.id}')">Delete</button>
+ </div>
+ </div>`).join(''):'<div class="empty">Hozircha mahsulot yo‘q</div>';
+ updateDashboard();
+}
+
+function editProduct(id){
+ const p=products.find(x=>x.id===id);
+ if(!p)return;
+ $('productId').value=p.id;
+ $('productName').value=p.name;
+ $('productCoins').value=p.coins;
+ $('productImage').value='';
+ $('productModalTitle').textContent='Mahsulotni tahrirlash';
+ openModal('productModal');
+}
+function deleteProduct(id){
+ if(!confirm('Mahsulotni o‘chirmoqchimisiz?'))return;
+ products=products.filter(p=>p.id!==id);
+ save('admin_products',products);
+ renderProducts();
+ toast('Mahsulot o‘chirildi!');
+}
+
+// GROUPS
+$('addGroup').onclick=()=>{
+ $('groupForm').reset();
+ $('groupId').value='';
+ $('groupModalTitle').textContent="Guruh qo'shish";
+ openModal('groupModal');
+};
+
+$('groupForm').addEventListener('submit',e=>{
+ e.preventDefault();
+
+ const id=$('groupId').value;
+ const name=$('groupName').value.trim();
+
+ if(groups.some(g=>g.name.toLowerCase()===name.toLowerCase()&&g.id!==id)){
+  toast('Bu guruh nomi mavjud!');
+  return;
+ }
+
+ const item={
+  id:id||uid(),
+  name:name,
+  course:$('groupCourse').value,
+  start:$('groupStart').value,
+  end:$('groupEnd').value,
+  days:$('groupDays').value.trim()
+ };
+
+ if(id)groups=groups.map(g=>g.id===id?item:g);
+ else groups.push(item);
+
+ save('admin_groups',groups);
+ renderGroups();
+ renderStudents();
+ closeModal('groupModal');
+ toast(id?'Guruh yangilandi!':'Guruh saqlandi!');
+});
+
+function renderGroups(){
+ $('groupsList').innerHTML=groups.length?groups.map(g=>`
+ <div class="group-card">
+ <h3>👥 ${escapeHTML(g.name)}</h3>
+ <p>📚 Kurs: ${escapeHTML(g.course)}</p>
+ <p>🕒 ${escapeHTML(g.start)} - ${escapeHTML(g.end)}</p>
+ <p>📅 ${escapeHTML(g.days)}</p>
+ <p>🎓 O‘quvchilar: ${students.filter(s=>s.group===g.name).length}</p>
+ <div class="actions" style="margin-top:15px">
+ <button class="edit" onclick="editGroup('${g.id}')">Edit</button>
+ <button class="delete" onclick="deleteGroup('${g.id}')">Delete</button>
+ </div>
+ </div>`).join(''):'<div class="empty">Hozircha guruhlar yo‘q</div>';
+ updateDashboard();
+}
+
+function editGroup(id){
+ const g=groups.find(x=>x.id===id);
+ if(!g)return;
+ $('groupId').value=g.id;
+ $('groupName').value=g.name;
+ $('groupCourse').value=g.course;
+ $('groupStart').value=g.start;
+ $('groupEnd').value=g.end;
+ $('groupDays').value=g.days;
+ $('groupModalTitle').textContent='Guruhni tahrirlash';
+ openModal('groupModal');
+}
+
+function deleteGroup(id){
+ const g=groups.find(x=>x.id===id);
+ if(!g)return;
+ if(!confirm('Guruhni o‘chirmoqchimisiz?'))return;
+ groups=groups.filter(x=>x.id!==id);
+ // Guruh o'chirilganda o'quvchilarning guruh maydoni ham bo'shatiladi
+ students=students.map(s=>s.group===g.name?{...s,group:''}:s);
+ save('admin_groups',groups);
+ save('admin_students',students);
+ renderGroups();
+ renderStudents();
+ toast('Guruh o‘chirildi!');
+}
+
+// DASHBOARD
+function updateDashboard(){
+ $('totalStudents').textContent=students.length;
+ $('totalGroups').textContent=groups.length;
+ $('totalProducts').textContent=products.length;
+ $('totalCoins').textContent=students.reduce((sum,s)=>sum+(Number(s.coins)||0),0).toLocaleString('uz-UZ');
+}
+
+// START
+renderGroups();
+renderStudents();
+renderProducts();
+</script>
+</body>
+</html>
